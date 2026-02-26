@@ -69,6 +69,26 @@ export default function Auth() {
               </div>
             </div>
 
+            {/* Cloudflare Turnstile Mockup */}
+            <div className="w-full bg-background/50 border border-border rounded-md p-3 flex items-center justify-between mt-2">
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded-sm border border-border flex items-center justify-center bg-card shadow-inner">
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 1.5, duration: 0.3 }}
+                    className="w-4 h-4 bg-primary rounded-sm shadow-[0_0_8px_rgba(0,255,128,0.5)]"
+                  />
+                </div>
+                <span className="text-sm font-sans text-muted-foreground">Verify you are human</span>
+              </div>
+              <div className="flex flex-col items-end">
+                <ShieldCheck className="w-5 h-5 text-muted-foreground opacity-50 mb-0.5" />
+                <span className="text-[9px] font-sans text-muted-foreground leading-none">Cloudflare</span>
+                <span className="text-[8px] font-sans text-muted-foreground/50 leading-none">Privacy - Terms</span>
+              </div>
+            </div>
+
             <Button 
               type="submit" 
               className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold mt-4 shadow-[0_0_15px_rgba(0,255,128,0.3)] transition-all"
