@@ -31,10 +31,21 @@ End-to-end encrypted real-time chat application with a "Midnight Terminal" aesth
 - `POST /api/logout` - End session
 - `GET /api/user` - Current user
 - `GET /api/conversations` - User's conversations with last message
-- `GET /api/conversations/:id/messages` - Messages in a conversation
-- `POST /api/conversations/:id/read` - Mark messages as read
+- `GET /api/conversations/:id/messages` - Messages in a conversation (membership-checked)
+- `POST /api/conversations/:id/read` - Mark messages as read (membership-checked)
 - `GET /api/users/search?q=` - Search for users
 - `POST /api/conversations/start` - Start or get conversation with user
+- `POST /api/upload` - Upload file (multer, 10MB limit, auth-gated)
+- `POST /api/messages/file` - Send file message (validates upload + conversation membership)
+- `GET /uploads/:file` - Serve uploaded files (auth-gated)
+
+## File Sharing
+- Backend: multer stores to `/uploads/` directory, UUID filenames, 10MB max
+- Allowed types: images (jpeg/png/gif/webp), PDF, txt, csv, zip, doc/docx
+- Server tracks uploads in memory to validate file references before creating messages
+- Messages table has optional fileUrl, fileName, fileType, fileSize columns
+- Frontend: paperclip button for file picker, inline image preview with lightbox, file download links
+- `broadcastMessage()` exported from websocket.ts for HTTP file message route to broadcast in real-time
 
 ## WebSocket Protocol (path: /ws)
 - `{ type: "auth", userId }` - Authenticate connection

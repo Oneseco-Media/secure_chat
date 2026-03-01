@@ -27,8 +27,9 @@ export interface IStorage {
     unreadCount: number;
   }>>;
   getMessages(conversationId: string, limit?: number): Promise<Message[]>;
-  createMessage(conversationId: string, senderId: string, content: string): Promise<Message>;
+  createMessage(conversationId: string, senderId: string, content: string, file?: { fileUrl: string; fileName: string; fileType: string; fileSize: number }): Promise<Message>;
   markMessagesRead(conversationId: string, userId: string): Promise<void>;
+  isConversationParticipant(conversationId: string, userId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -137,11 +138,17 @@ export class DatabaseStorage implements IStorage {
       .limit(limit);
   }
 
-  async createMessage(conversationId: string, senderId: string, content: string): Promise<Message> {
+  async createMessage(conversationId: string, senderId: string, content: string, file?: { fileUrl: string; fileName: string; fileType: string; fileSize: number }): Promise<Message> {
     const [msg] = await db.insert(messages).values({
       conversationId,
       senderId,
       content,
+      ...(file ? {
+        fileUrl: file.fileUrl,
+        fileName: file.fileName,
+        fileType: file.fileType,
+        fileSize: file.fileSize,
+      } : {}),
     }).returning();
     return msg;
   }
@@ -153,6 +160,16 @@ export class DatabaseStorage implements IStorage {
         eq(messages.read, false),
       )
     );
+  }
+
+  async isConversationParticipant(conversationId: string, userId: string): Promise<boolean> {
+    const rows = await db.select().from(conversationParticipants).where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        eq(conversationParticipants.userId, userId),
+      )
+    );
+    return rows.length > 0;
   }
 }
 

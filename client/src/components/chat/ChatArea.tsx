@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, Lock, Shield, Menu, Smile, ArrowDown } from "lucide-react";
+import { Send, Lock, Shield, Menu, ArrowDown, Paperclip, X, FileText, Download, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/useAuth";
@@ -42,6 +42,16 @@ function groupMessagesByDate(messages: any[]) {
   return groups;
 }
 
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+function isImageType(type: string) {
+  return type?.startsWith("image/");
+}
+
 const colorFromName = (name: string) => {
   const colors = [
     "from-cyan-500/20 to-blue-600/20",
@@ -55,14 +65,155 @@ const colorFromName = (name: string) => {
   return colors[Math.abs(hash) % colors.length];
 };
 
+function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const isImage = file.type.startsWith("image/");
+  const [preview, setPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isImage) {
+      const url = URL.createObjectURL(file);
+      setPreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+  }, [file, isImage]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 10 }}
+      className="relative bg-card/80 border border-border/40 rounded-xl p-2 flex items-center gap-3 backdrop-blur-sm"
+    >
+      {isImage && preview ? (
+        <img src={preview} alt={file.name} className="w-14 h-14 rounded-lg object-cover border border-border/30" />
+      ) : (
+        <div className="w-14 h-14 rounded-lg bg-background/60 border border-border/30 flex items-center justify-center">
+          <FileText className="w-6 h-6 text-primary/50" />
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-medium truncate text-foreground/80">{file.name}</p>
+        <p className="text-[10px] text-muted-foreground/50 font-mono">{formatFileSize(file.size)}</p>
+      </div>
+      <button
+        onClick={onRemove}
+        className="shrink-0 w-7 h-7 rounded-full bg-background/60 hover:bg-destructive/10 flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors"
+        data-testid="button-remove-file"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
+    </motion.div>
+  );
+}
+
+function MessageFileDisplay({ msg, isMe }: { msg: any; isMe: boolean }) {
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
+
+  if (!msg.fileUrl) return null;
+
+  if (isImageType(msg.fileType)) {
+    return (
+      <>
+        <div className="mt-1.5 relative group cursor-pointer" onClick={() => setLightbox(true)} data-testid={`image-message-${msg.id}`}>
+          <img
+            src={msg.fileUrl}
+            alt={msg.fileName}
+            className={`max-w-[280px] max-h-[280px] rounded-xl object-cover border border-border/20 transition-opacity ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+            onLoad={() => setImageLoaded(true)}
+          />
+          {!imageLoaded && (
+            <div className="w-[200px] h-[150px] rounded-xl bg-background/30 flex items-center justify-center">
+              <Loader2 className="w-5 h-5 animate-spin text-primary/30" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100">
+            <ImageIcon className="w-6 h-6 text-white drop-shadow" />
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {lightbox && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+              onClick={() => setLightbox(false)}
+            >
+              <motion.img
+                initial={{ scale: 0.9 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0.9 }}
+                src={msg.fileUrl}
+                alt={msg.fileName}
+                className="max-w-full max-h-full object-contain rounded-xl"
+                onClick={(e) => e.stopPropagation()}
+              />
+              <button
+                onClick={() => setLightbox(false)}
+                className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+                data-testid="button-close-lightbox"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <a
+                href={msg.fileUrl}
+                download={msg.fileName}
+                onClick={(e) => e.stopPropagation()}
+                className="absolute bottom-4 right-4 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm flex items-center gap-2 transition-colors"
+                data-testid="link-download-image"
+              >
+                <Download className="w-4 h-4" /> Download
+              </a>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </>
+    );
+  }
+
+  return (
+    <a
+      href={msg.fileUrl}
+      download={msg.fileName}
+      className={`mt-1.5 flex items-center gap-3 p-2.5 rounded-xl border transition-colors ${
+        isMe
+          ? 'bg-black/10 border-white/10 hover:bg-black/20'
+          : 'bg-background/40 border-border/30 hover:bg-background/60'
+      }`}
+      onClick={(e) => e.stopPropagation()}
+      data-testid={`link-file-${msg.id}`}
+    >
+      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
+        isMe ? 'bg-black/20' : 'bg-card'
+      }`}>
+        <FileText className={`w-5 h-5 ${isMe ? 'text-white/60' : 'text-primary/50'}`} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className={`text-xs font-medium truncate ${isMe ? 'text-white/90' : 'text-foreground/80'}`}>
+          {msg.fileName}
+        </p>
+        <p className={`text-[10px] font-mono ${isMe ? 'text-white/40' : 'text-muted-foreground/40'}`}>
+          {formatFileSize(msg.fileSize || 0)}
+        </p>
+      </div>
+      <Download className={`w-4 h-4 shrink-0 ${isMe ? 'text-white/40' : 'text-muted-foreground/40'}`} />
+    </a>
+  );
+}
+
 export default function ChatArea({ conversationId, conversations, sendMessage, addListener, onlineUsers, onOpenSidebar }: ChatAreaProps) {
   const { user } = useAuth();
   const [inputText, setInputText] = useState("");
   const [localMessages, setLocalMessages] = useState<any[]>([]);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const convo = conversations?.find((c: any) => c.conversationId === conversationId);
   const otherUser = convo?.otherUser;
@@ -74,6 +225,7 @@ export default function ChatArea({ conversationId, conversations, sendMessage, a
 
   useEffect(() => {
     setLocalMessages([]);
+    setPendingFile(null);
   }, [conversationId]);
 
   useEffect(() => {
@@ -124,14 +276,67 @@ export default function ChatArea({ conversationId, conversations, sendMessage, a
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        alert("File size must be under 10 MB");
+        return;
+      }
+      setPendingFile(file);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const uploadAndSendFile = async () => {
+    if (!pendingFile || !conversationId) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", pendingFile);
+      const uploadRes = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+      if (!uploadRes.ok) throw new Error("Upload failed");
+      const fileData = await uploadRes.json();
+
+      const msgRes = await apiRequest("POST", "/api/messages/file", {
+        conversationId,
+        content: inputText || "",
+        ...fileData,
+      });
+      const msg = await msgRes.json();
+      setLocalMessages(prev => {
+        if (prev.some(m => m.id === msg.id)) return prev;
+        return [...prev, msg];
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+      setPendingFile(null);
+      setInputText("");
+      if (inputRef.current) inputRef.current.style.height = "auto";
+    } catch (err) {
+      console.error("File upload failed:", err);
+      alert("Failed to upload file. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploading) return;
+
+    if (pendingFile) {
+      await uploadAndSendFile();
+      return;
+    }
+
     if (!inputText.trim() || !conversationId) return;
     sendMessage(conversationId, inputText);
     setInputText("");
-    if (inputRef.current) {
-      inputRef.current.style.height = "auto";
-    }
+    if (inputRef.current) inputRef.current.style.height = "auto";
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -268,7 +473,8 @@ export default function ChatArea({ conversationId, conversations, sendMessage, a
                           ? 'msg-bubble-sent text-primary-foreground rounded-tr-md'
                           : 'msg-bubble-received rounded-tl-md'
                       }`}>
-                        <p className="text-[13px] leading-relaxed">{msg.content}</p>
+                        {msg.content && <p className="text-[13px] leading-relaxed">{msg.content}</p>}
+                        <MessageFileDisplay msg={msg} isMe={isMe} />
                       </div>
                       {!isConsecutive && (
                         <div className={`flex items-center gap-1.5 mt-1 px-1 ${isMe ? 'flex-row-reverse' : ''}`}>
@@ -305,14 +511,42 @@ export default function ChatArea({ conversationId, conversations, sendMessage, a
 
       <div className="px-4 md:px-6 py-3 bg-card/60 backdrop-blur-xl border-t border-border/40 z-10 relative">
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/10 to-transparent" />
+
+        <AnimatePresence>
+          {pendingFile && (
+            <div className="max-w-4xl mx-auto mb-2">
+              <FilePreview file={pendingFile} onRemove={() => setPendingFile(null)} />
+            </div>
+          )}
+        </AnimatePresence>
+
         <form onSubmit={handleSend} className="flex items-end gap-2 max-w-4xl mx-auto">
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="hidden"
+            accept="image/*,.pdf,.txt,.csv,.zip,.doc,.docx"
+            onChange={handleFileSelect}
+            data-testid="input-file"
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0 h-11 w-11 rounded-2xl text-muted-foreground/50 hover:text-primary hover:bg-primary/5 transition-all"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            data-testid="button-attach-file"
+          >
+            <Paperclip className="w-4.5 h-4.5" />
+          </Button>
           <div className="flex-1 relative">
             <textarea
               ref={inputRef}
               value={inputText}
               onChange={handleInput}
               onKeyDown={handleKeyDown}
-              placeholder="Type a message..."
+              placeholder={pendingFile ? "Add a caption..." : "Type a message..."}
               rows={1}
               className="w-full bg-background/50 border border-border/40 rounded-2xl px-4 py-3 pr-10 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/30 transition-all duration-300 placeholder:text-muted-foreground/30 font-sans min-h-[44px] max-h-[120px]"
               data-testid="input-message"
@@ -325,10 +559,10 @@ export default function ChatArea({ conversationId, conversations, sendMessage, a
             type="submit"
             size="icon"
             className="shrink-0 h-11 w-11 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_15px_hsl(185_80%_55%_/_0.2)] hover:shadow-[0_0_25px_hsl(185_80%_55%_/_0.35)] transition-all duration-300 disabled:opacity-30 disabled:shadow-none"
-            disabled={!inputText.trim()}
+            disabled={(!inputText.trim() && !pendingFile) || uploading}
             data-testid="button-send"
           >
-            <Send className="w-4 h-4" />
+            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           </Button>
         </form>
       </div>
