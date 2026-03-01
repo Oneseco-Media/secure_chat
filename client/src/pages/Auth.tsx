@@ -1,17 +1,31 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Lock, ShieldCheck, TerminalSquare, Loader2 } from "lucide-react";
+import { Lock, ShieldCheck, Fingerprint, Loader2, Eye, EyeOff, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/useAuth";
 import { useToast } from "@/hooks/use-toast";
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08, delayChildren: 0.2 }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 16, filter: "blur(4px)" },
+  visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }
+};
+
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const { login, register } = useAuth();
   const { toast } = useToast();
 
@@ -35,97 +49,162 @@ export default function Auth() {
   const isPending = login.isPending || register.isPending;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden noise-bg">
+      <div className="absolute top-[-30%] left-[-15%] w-[60%] h-[60%] bg-primary/[0.04] rounded-full blur-[150px] pointer-events-none animate-pulse-glow" />
+      <div className="absolute bottom-[-30%] right-[-15%] w-[50%] h-[50%] bg-primary/[0.03] rounded-full blur-[120px] pointer-events-none animate-pulse-glow" style={{ animationDelay: "1.5s" }} />
+      <div className="absolute top-[20%] right-[10%] w-[25%] h-[25%] bg-destructive/[0.02] rounded-full blur-[100px] pointer-events-none" />
+
+      <div className="absolute inset-0 hex-pattern pointer-events-none opacity-40" />
 
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="w-full max-w-[420px] relative z-10"
       >
-        <div className="bg-card border border-border/50 rounded-xl p-8 shadow-2xl relative overflow-hidden backdrop-blur-sm">
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
-
-          <div className="flex flex-col items-center mb-8 text-center">
-            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4 border border-primary/20">
-              <ShieldCheck className="w-8 h-8 text-primary" />
-            </div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">CipherChat</h1>
-            <p className="text-muted-foreground mt-2 font-mono text-sm uppercase tracking-wider flex items-center gap-2">
-              <TerminalSquare className="w-4 h-4" />
-              E2E Encrypted Protocol
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {!isLogin && (
-              <div className="space-y-2">
-                <Label htmlFor="displayName" className="text-muted-foreground font-mono text-xs uppercase tracking-wider">Display Name</Label>
-                <Input
-                  id="displayName"
-                  placeholder="Your name..."
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  className="bg-background/50 border-border font-mono text-sm focus-visible:ring-primary focus-visible:border-primary h-12"
-                  data-testid="input-displayname"
-                />
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="username" className="text-muted-foreground font-mono text-xs uppercase tracking-wider">Access ID</Label>
-              <Input
-                id="username"
-                placeholder="Enter identifier..."
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="bg-background/50 border-border font-mono text-sm focus-visible:ring-primary focus-visible:border-primary h-12"
-                data-testid="input-username"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-muted-foreground font-mono text-xs uppercase tracking-wider">Passphrase</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter passphrase..."
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="bg-background/50 border-border font-mono text-sm focus-visible:ring-primary focus-visible:border-primary h-12 pr-10"
-                  data-testid="input-password"
-                />
-                <Lock className="w-4 h-4 text-muted-foreground absolute right-3 top-4" />
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isPending}
-              className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold mt-4 shadow-[0_0_15px_rgba(0,255,128,0.3)] transition-all"
-              data-testid="button-submit-auth"
+        <motion.div variants={itemVariants} className="text-center mb-8">
+          <div className="relative inline-block">
+            <motion.div
+              className="w-20 h-20 rounded-2xl bg-card border border-border flex items-center justify-center mx-auto mb-5 relative glow-border"
+              whileHover={{ scale: 1.05 }}
+              transition={{ type: "spring", stiffness: 300 }}
             >
-              {isPending ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                isLogin ? 'Initiate Handshake' : 'Generate Keys & Register'
+              <ShieldCheck className="w-9 h-9 text-primary" strokeWidth={1.5} />
+              <div className="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full flex items-center justify-center">
+                <Zap className="w-2.5 h-2.5 text-primary-foreground" strokeWidth={3} />
+              </div>
+            </motion.div>
+          </div>
+          <h1 className="text-4xl font-bold tracking-tight text-foreground mb-1" style={{ letterSpacing: "0.04em" }}>
+            CipherChat
+          </h1>
+          <p className="text-muted-foreground font-mono text-[11px] uppercase tracking-[0.3em] flex items-center justify-center gap-2">
+            <span className="w-6 h-px bg-muted-foreground/30" />
+            Encrypted Protocol v2.0
+            <span className="w-6 h-px bg-muted-foreground/30" />
+          </p>
+        </motion.div>
+
+        <motion.div variants={itemVariants}>
+          <div className="bg-card/80 backdrop-blur-xl rounded-2xl p-7 relative overflow-hidden glow-border scanline">
+            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
+
+            <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
+              {!isLogin && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="space-y-2"
+                >
+                  <Label htmlFor="displayName" className="text-muted-foreground font-mono text-[10px] uppercase tracking-[0.2em]">
+                    Display Name
+                  </Label>
+                  <Input
+                    id="displayName"
+                    placeholder="How others will see you"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className="bg-background/60 border-border/60 text-sm h-11 rounded-xl focus-visible:ring-primary/50 focus-visible:border-primary/40 transition-all duration-300 placeholder:text-muted-foreground/40"
+                    data-testid="input-displayname"
+                  />
+                </motion.div>
               )}
-            </Button>
-          </form>
 
-          <div className="mt-6 text-center">
-            <button
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-xs text-muted-foreground hover:text-primary transition-colors font-mono uppercase tracking-widest"
-              data-testid="button-toggle-auth"
-            >
-              {isLogin ? 'Need an access ID? Register' : 'Already have keys? Authenticate'}
-            </button>
+              <div className="space-y-2">
+                <Label htmlFor="username" className="text-muted-foreground font-mono text-[10px] uppercase tracking-[0.2em] flex items-center gap-2">
+                  <Fingerprint className="w-3 h-3" /> Access ID
+                </Label>
+                <Input
+                  id="username"
+                  placeholder="Your unique identifier"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="bg-background/60 border-border/60 text-sm h-11 rounded-xl focus-visible:ring-primary/50 focus-visible:border-primary/40 transition-all duration-300 placeholder:text-muted-foreground/40"
+                  data-testid="input-username"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-muted-foreground font-mono text-[10px] uppercase tracking-[0.2em] flex items-center gap-2">
+                  <Lock className="w-3 h-3" /> Passphrase
+                </Label>
+                <div className="relative group">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter secure passphrase"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="bg-background/60 border-border/60 text-sm h-11 rounded-xl pr-11 focus-visible:ring-primary/50 focus-visible:border-primary/40 transition-all duration-300 placeholder:text-muted-foreground/40"
+                    data-testid="input-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-primary transition-colors"
+                    data-testid="button-toggle-password"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isPending}
+                className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl shadow-[0_0_20px_hsl(185_80%_55%_/_0.25)] hover:shadow-[0_0_30px_hsl(185_80%_55%_/_0.4)] transition-all duration-300 tracking-wide"
+                data-testid="button-submit-auth"
+              >
+                {isPending ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <span className="flex items-center gap-2">
+                    {isLogin ? 'Authenticate' : 'Generate Keys'}
+                    <span className="text-primary-foreground/60 font-mono text-xs">
+                      {isLogin ? '[ ENTER ]' : '[ CREATE ]'}
+                    </span>
+                  </span>
+                )}
+              </Button>
+            </form>
           </div>
-        </div>
+        </motion.div>
+
+        <motion.div variants={itemVariants} className="mt-5 text-center">
+          <button
+            onClick={() => setIsLogin(!isLogin)}
+            className="text-[11px] text-muted-foreground hover:text-primary transition-all duration-300 font-mono tracking-wider group"
+            data-testid="button-toggle-auth"
+          >
+            <span className="group-hover:opacity-0 transition-opacity">
+              {isLogin ? 'No access? Create identity' : 'Have credentials? Sign in'}
+            </span>
+            <span className="absolute left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity text-primary">
+              {isLogin ? '→ Register' : '→ Login'}
+            </span>
+          </button>
+        </motion.div>
+
+        <motion.div variants={itemVariants} className="mt-8 flex items-center justify-center gap-6 text-muted-foreground/30">
+          <div className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-widest">
+            <div className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-pulse" />
+            AES-256
+          </div>
+          <div className="w-px h-3 bg-muted-foreground/20" />
+          <div className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-widest">
+            <div className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-pulse" style={{ animationDelay: "0.5s" }} />
+            E2E
+          </div>
+          <div className="w-px h-3 bg-muted-foreground/20" />
+          <div className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-widest">
+            <div className="w-1.5 h-1.5 rounded-full bg-primary/60 animate-pulse" style={{ animationDelay: "1s" }} />
+            Zero-Knowledge
+          </div>
+        </motion.div>
       </motion.div>
     </div>
   );

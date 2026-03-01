@@ -1,7 +1,7 @@
 # CipherChat - Secure Real-Time Chat Application
 
 ## Overview
-End-to-end encrypted real-time chat application with a "Dark Future" aesthetic. Users can register, log in, search for other users, and send messages in private one-on-one conversations with WebSocket-powered real-time delivery.
+End-to-end encrypted real-time chat application with a "Midnight Terminal" aesthetic. Users can register, log in, search for other users, and send messages in private one-on-one conversations with WebSocket-powered real-time delivery.
 
 ## Architecture
 - **Frontend**: React + Vite + Tailwind v4 + shadcn/ui components
@@ -43,6 +43,10 @@ End-to-end encrypted real-time chat application with a "Dark Future" aesthetic. 
 - Server broadcasts: message, status, typing events
 
 ## Design
-- Dark Future aesthetic with neon green (#00E676) primary
-- Space Grotesk + JetBrains Mono typography
-- Subtle grid pattern backgrounds, glow effects
+- Midnight Terminal aesthetic with cyan/teal primary (hsl 185 80% 55%)
+- Oxanium (display/UI) + Fira Code (mono) typography
+- Noise texture overlays, hex dot patterns, scanline effects
+- Glow borders and gradient avatar backgrounds
+- Message date separators, smart auto-scroll
+- Fully responsive: mobile sidebar with overlay, hamburger menu
+- Staggered Framer Motion animations on page load and message delivery
